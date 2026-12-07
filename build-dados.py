@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera dados.js a partir das planilhas ADSE do 8º e 9º ano (Diagnóstica · Percurso · Saída)."""
+"""Gera dados.js a partir das planilhas ADSE do 6º ao 9º ano (Diagnóstica · Percurso · Saída)."""
 from __future__ import annotations
 
 import json
@@ -17,8 +17,8 @@ except ImportError:
     import openpyxl
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-ANOS = (8, 9)
-# Escala LP 8º/9º (tabela municipal): 100% → 375 pts (Nível 8)
+ANOS = (6, 7, 8, 9)
+# Escala LP 6º–9º (tabela municipal): 100% → 375 pts (Nível 8)
 SCALE_LP = 375.0
 
 
@@ -482,11 +482,10 @@ def detect_ano(name: str) -> int | None:
     low = name.lower()
     if "backup" in low or "_bak_" in low or name.startswith("~$"):
         return None
-    # Preferir marcadores explícitos de ano escolar
-    if re.search(r"9\s*[ºo°]?\s*ano", low) or "9º" in name or "9°" in name:
-        return 9
-    if re.search(r"8\s*[ºo°]?\s*ano", low) or "8º" in name or "8°" in name:
-        return 8
+    # Preferir marcadores explícitos de ano escolar (9→6 para evitar ambiguidade)
+    for ano in (9, 8, 7, 6):
+        if re.search(rf"{ano}\s*[ºo°]?\s*ano", low) or f"{ano}º" in name or f"{ano}°" in name:
+            return ano
     return None
 
 
@@ -693,7 +692,7 @@ def build() -> dict[str, dict]:
         if data:
             by_ano[str(ano)] = data
     if not by_ano:
-        raise FileNotFoundError("Nenhuma planilha do 8º ou 9º ano encontrada")
+        raise FileNotFoundError("Nenhuma planilha do 6º ao 9º ano encontrada")
     return by_ano
 
 
