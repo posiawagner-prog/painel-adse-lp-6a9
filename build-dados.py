@@ -699,8 +699,8 @@ def build() -> dict[str, dict]:
 def main() -> None:
     by_ano = build()
     anos = sorted(int(a) for a in by_ano)
-    # Preferir 8º como padrão se existir (painel legado); senão o menor disponível
-    ano_padrao = 8 if 8 in anos else anos[0]
+    # Preferir o menor ano disponível (ex.: 6º) para o filtro abrir já nele
+    ano_padrao = anos[0]
     target = os.path.join(ROOT, "dados.js")
     payload = json.dumps(by_ano, ensure_ascii=False, separators=(",", ":"))
     meta = {

@@ -2546,7 +2546,9 @@ function bindEvents() {
 
   document.getElementById("btnResetAll").addEventListener("click", () => {
     const anoPadrao =
-      typeof DADOS_META !== "undefined" ? Number(DADOS_META.anoPadrao || 8) : anosDisponiveis()[0] || 8;
+      typeof DADOS_META !== "undefined"
+        ? Number(DADOS_META.anoPadrao ?? anosDisponiveis()[0] ?? 6)
+        : anosDisponiveis()[0] || 6;
     setAno(anoPadrao);
     Object.assign(state, {
       visao: "turmas",
@@ -2644,7 +2646,9 @@ function bindEvents() {
 
 function init() {
   const anoPadrao =
-    typeof DADOS_META !== "undefined" ? Number(DADOS_META.anoPadrao || 8) : Number(DADOS?.meta?.ano || 8);
+    typeof DADOS_META !== "undefined"
+      ? Number(DADOS_META.anoPadrao ?? anosDisponiveis()[0] ?? 6)
+      : Number(DADOS?.meta?.ano || anosDisponiveis()[0] || 6);
   setAno(anoPadrao);
   state.periodo = periodoPadrao();
   state.disciplina = DADOS.meta?.disciplinaPadrao || "lp";
