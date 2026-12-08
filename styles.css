@@ -1215,7 +1215,7 @@ html[data-theme="light"] .tag-ranking {
 .chart-questoes-tooltip {
   position: absolute;
   z-index: 40;
-  max-width: min(560px, 94%);
+  max-width: min(820px, 98%);
   padding: 6px 8px;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.8);
@@ -1227,7 +1227,7 @@ html[data-theme="light"] .tag-ranking {
   white-space: normal;
 }
 .chart-questoes-tooltip.is-multiline {
-  width: min(560px, 94%);
+  width: min(820px, 98%);
 }
 .chart-questoes-tooltip-title {
   font-weight: 700;

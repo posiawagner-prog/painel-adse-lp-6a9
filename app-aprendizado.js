@@ -1733,7 +1733,7 @@ function attachDescritorFields(row, index, group) {
  * Só quando o texto é longo o bastante para cortar na caixa escura:
  * quebra em 2 linhas. Textos curtos permanecem iguais.
  */
-function wrapTooltipIfNeeded(text, maxChars = 110) {
+function wrapTooltipIfNeeded(text, maxChars = 150) {
   const raw = String(text || "").trim();
   if (!raw) return [];
   if (raw.length <= maxChars) return [raw];
