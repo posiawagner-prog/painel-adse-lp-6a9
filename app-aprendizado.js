@@ -1529,6 +1529,153 @@ const DESCRITORES_LP_SAIDA_9 = [
   },
 ];
 
+/**
+ * Descritores da Avaliação Diagnóstica LP 8º/9º (mesmo caderno).
+ * Índice 0 = 1ª questão da planilha; Q20 do PDF é discursiva (sem código).
+ */
+const DESCRITORES_LP_DIAG_89 = [
+  {
+    d: "D13",
+    h: "H23/H25",
+    n: null,
+    descD: "Identificar efeitos de ironia ou humor em textos variados",
+    descH: "Analisar efeitos de sentido de recursos expressivos / Analisar efeitos de sentido de advérbios / conectivos",
+  },
+  {
+    d: "D15",
+    h: "EF09LP08/H18/H24",
+    n: null,
+    descD: "Reconhecer diferentes formas de tratar uma informação na comparação de textos sobre o mesmo tema",
+    descH: "Planejar textos de divulgação científica / Planejar / organizar textos de divulgação / Organizar textos de divulgação científica",
+  },
+  {
+    d: "D10",
+    h: "EF89LP32/H6",
+    n: null,
+    descD: "Identificar as marcas linguísticas que evidenciam o locutor e o interlocutor de um texto",
+    descH: "Analisar efeitos de sentido de recursos expressivos / multimodalidade / Identificar marcas de organização / finalidade do texto",
+  },
+  {
+    d: "D16",
+    h: "EF89LP37/H12/H19",
+    n: null,
+    descD: "Identificar efeitos de ironia ou humor em textos variados",
+    descH: "Analisar efeitos de humor, ironia e outros recursos / Reconhecer efeito de humor / ironia / Reconhecer efeito de escolha lexical",
+  },
+  {
+    d: "D21",
+    h: "EF08LP02/H14",
+    n: null,
+    descD: "Reconhecer posições distintas entre duas ou mais opiniões relativas ao mesmo fato ou ao mesmo tema",
+    descH: "Analisar e comparar diferentes propostas e posicionamentos sobre um mesmo tema / Analisar efeitos de sentido de recursos multissemióticos",
+  },
+  {
+    d: "D2",
+    h: "EF08LP15/H21/H22",
+    n: null,
+    descD: "Estabelecer relações entre partes de um texto, identificando repetições ou substituições que contribuem para a continuidade",
+    descH: "Utilizar, ao produzir texto, conhecimentos linguísticos e gramaticais / Identificar mecanismos de referenciação / Reconhecer efeitos de pontuação / notações",
+  },
+  {
+    d: "D5",
+    h: "EF89LP02",
+    n: null,
+    descD: "Interpretar texto com auxílio de material gráfico diverso (propagandas, quadrinhos, foto etc.)",
+    descH: "Relacionar textos e contextos de produção/circulação",
+  },
+  {
+    d: "D12",
+    h: "EF89LP23/H3/H26",
+    n: null,
+    descD: "Estabelecer relações lógico-discursivas presentes no texto, marcadas por conjunções, advérbios etc.",
+    descH: "Analisar efeitos de sentido de recursos expressivos em textos literários / Reconhecer gêneros e finalidades textuais / Analisar efeitos de sentido em textos literários",
+  },
+  {
+    d: "D7",
+    h: "EF89LP04/H4",
+    n: null,
+    descD: "Identificar a tese de um texto",
+    descH: "Identificar e analisar efeitos de sentido de recursos expressivos / Identificar a ideia central / tese defendida no texto",
+  },
+  {
+    d: "D8",
+    h: "EF89LP04/H6",
+    n: null,
+    descD: "Estabelecer relação causa/consequência entre partes e elementos do texto",
+    descH: "Identificar e analisar efeitos de sentido de recursos expressivos / Identificar marcas de organização / finalidade do texto",
+  },
+  {
+    d: "D14",
+    h: "EF89LP04/H11",
+    n: null,
+    descD: "Identificar o efeito de sentido decorrente do uso da pontuação e de outras notações",
+    descH: "Identificar e analisar efeitos de sentido de recursos expressivos / Identificar efeitos de sentido da pontuação / recursos",
+  },
+  {
+    d: "D9",
+    h: null,
+    n: null,
+    descD: "Identificar a finalidade de textos de diferentes gêneros",
+    descH: null,
+  },
+  {
+    d: "D4",
+    h: "H10",
+    n: null,
+    descD: "Inferir uma informação implícita em um texto",
+    descH: "Inferir informações implícitas",
+  },
+  {
+    d: "D3",
+    h: "H10",
+    n: null,
+    descD: "Inferir o sentido de uma palavra ou expressão",
+    descH: "Inferir informações implícitas",
+  },
+  {
+    d: "D6",
+    h: "H2/H14",
+    n: null,
+    descD: "Identificar o tema de um texto",
+    descH: "Identificar a ideia central do texto / Analisar efeitos de sentido de recursos multissemióticos",
+  },
+  {
+    d: "D18",
+    h: "H19",
+    n: null,
+    descD: "Reconhecer o efeito de sentido decorrente da escolha de uma determinada palavra ou expressão",
+    descH: "Reconhecer efeito de escolha lexical",
+  },
+  {
+    d: "D12",
+    h: "H3/H23",
+    n: null,
+    descD: "Estabelecer relações lógico-discursivas presentes no texto, marcadas por conjunções, advérbios etc.",
+    descH: "Reconhecer gêneros e finalidades textuais / Analisar efeitos de sentido de recursos expressivos",
+  },
+  {
+    d: "D17",
+    h: "EF07LP10",
+    n: null,
+    descD: "Identificar o conflito gerador do enredo e os elementos que constroem a narrativa",
+    descH: "Utilizar conhecimento sobre a estrutura e a formação de palavras / pontuação",
+  },
+  {
+    d: null,
+    h: "EF67LP38",
+    n: null,
+    descD: null,
+    descH: "Analisar efeitos de sentido / multimodalidade em textos",
+  },
+  {
+    d: null,
+    h: null,
+    n: null,
+    descD: null,
+    descH: null,
+  },
+];
+
 function formatDescritorTooltip(entry) {
   if (!entry) return null;
   const parts = [entry.d, entry.h, entry.n].filter((part) => part && part !== "—");
@@ -1547,6 +1694,9 @@ function descritoresLpAtivos() {
   const periodo = state.periodo || DADOS?.meta?.periodo || "";
   if ((ano === 6 || ano === 7) && periodo === "diagnostica") {
     return DESCRITORES_LP_DIAG_67;
+  }
+  if ((ano === 8 || ano === 9) && periodo === "diagnostica") {
+    return DESCRITORES_LP_DIAG_89;
   }
   if (periodo === "percurso") {
     if (ano === 6) return DESCRITORES_LP_PERC_6;
