@@ -82,6 +82,184 @@ const PERIODO_COMPARATIVO = "comparativo";
 /** Fallback quando meta não declara o período padrão. */
 const PERIODO_DADOS = "saida";
 
+/**
+ * Descritores da Avaliação Diagnóstica LP 6º/7º (mesmo caderno).
+ * Índice 0 = 1ª questão da planilha (ordem do caderno; Q20 do PDF é discursiva e não entra).
+ * Tooltip: título "D6 - EF35LP03" | corpo = descrição SAEB + BNCC.
+ */
+const DESCRITORES_LP_DIAG_67 = [
+  {
+    d: "D6",
+    h: "EF35LP03",
+    n: null,
+    descD: "Identificar o tema de um texto",
+    descH: "Identificar a ideia central do texto",
+  },
+  {
+    d: "D2",
+    h: "EF35LP06",
+    n: null,
+    descD: "Estabelecer relações entre partes de um texto, identificando repetições ou substituições que contribuem para a continuidade",
+    descH: "Recuperar relações entre partes de um texto, identificando substituições lexicais (sinônimos) que contribuem para a continuidade",
+  },
+  {
+    d: "D12",
+    h: "EF05LP07",
+    n: null,
+    descD: "Estabelecer relações lógico-discursivas presentes no texto, marcadas por conjunções, advérbios etc.",
+    descH: "Identificar a função de elementos conectivos na construção do texto",
+  },
+  {
+    d: "D13",
+    h: "EF05LP10",
+    n: null,
+    descD: "Identificar efeitos de ironia ou humor em textos variados",
+    descH: "Identificar efeitos de sentido decorrentes do uso de recursos expressivos e de humor",
+  },
+  {
+    d: "D10",
+    h: "EF35LP11/EF35LP30",
+    n: null,
+    descD: "Identificar as marcas linguísticas que evidenciam o locutor e o interlocutor de um texto",
+    descH: "Diferenciar registros formais e informais e adequar a variedade linguística à situação de comunicação",
+  },
+  {
+    d: "D14",
+    h: "EF05LP04",
+    n: null,
+    descD: "Identificar o efeito de sentido decorrente do uso da pontuação e de outras notações",
+    descH: "Identificar a função da pontuação (aspas) na organização e no sentido do texto",
+  },
+  {
+    d: "D9",
+    h: "EF35LP26",
+    n: null,
+    descD: "Identificar a finalidade de textos de diferentes gêneros",
+    descH: "Identificar a finalidade de textos de diferentes gêneros e esferas de circulação",
+  },
+  {
+    d: "D8",
+    h: "EF05LP07",
+    n: null,
+    descD: "Estabelecer relação causa/consequência entre partes e elementos do texto",
+    descH: "Identificar relações de causa e consequência marcadas no texto",
+  },
+  {
+    d: "D4",
+    h: "EF35LP04",
+    n: null,
+    descD: "Inferir uma informação implícita em um texto",
+    descH: "Inferir informações implícitas em textos",
+  },
+  {
+    d: "D1",
+    h: null,
+    n: null,
+    descD: "Localizar informações explícitas em um texto",
+    descH: null,
+  },
+  {
+    d: "D19",
+    h: null,
+    n: null,
+    descD: "Reconhecer o efeito de sentido decorrente da exploração de recursos ortográficos e/ou morfossintáticos",
+    descH: null,
+  },
+  {
+    d: "D16",
+    h: "H12",
+    n: null,
+    descD: "Identificar efeitos de ironia ou humor em textos variados",
+    descH: "Reconhecer o efeito de humor construído por comparação inesperada entre situações",
+  },
+  {
+    d: "D5",
+    h: null,
+    n: null,
+    descD: "Interpretar texto com auxílio de material gráfico diverso (propagandas, quadrinhos, foto etc.)",
+    descH: null,
+  },
+  {
+    d: "D3",
+    h: null,
+    n: null,
+    descD: "Inferir o sentido de uma palavra ou expressão",
+    descH: null,
+  },
+  {
+    d: "D7",
+    h: "H4",
+    n: null,
+    descD: "Identificar a tese de um texto",
+    descH: "Identificar a ideia central / tese defendida no texto",
+  },
+  {
+    d: "D18",
+    h: null,
+    n: null,
+    descD: "Reconhecer o efeito de sentido decorrente da escolha de uma determinada palavra ou expressão",
+    descH: null,
+  },
+  {
+    d: "D21",
+    h: null,
+    n: null,
+    descD: "Reconhecer posições distintas entre duas ou mais opiniões relativas ao mesmo fato ou ao mesmo tema",
+    descH: null,
+  },
+  {
+    d: "D11",
+    h: null,
+    n: null,
+    descD: "Estabelecer relação causa/consequência entre partes e elementos do texto",
+    descH: null,
+  },
+  {
+    d: "D20",
+    h: null,
+    n: null,
+    descD: "Reconhecer diferentes formas de tratar uma informação na comparação de textos que tratam do mesmo tema",
+    descH: null,
+  },
+];
+
+function formatDescritorTooltip(entry) {
+  if (!entry?.d) return null;
+  return [entry.d, entry.h, entry.n].filter((part) => part && part !== "—").join(" - ");
+}
+
+function formatDescricaoTooltip(entry) {
+  if (!entry) return null;
+  const parts = [entry.descD, entry.descH].filter((part) => part && part !== "—");
+  return parts.length ? parts.join(" – ") : null;
+}
+
+/** Lista de descritores ativa para o ano/período atual (LP). */
+function descritoresLpAtivos() {
+  const ano = Number(state.ano || DADOS?.meta?.ano || 0);
+  const periodo = state.periodo || DADOS?.meta?.periodo || "";
+  if ((ano === 6 || ano === 7) && periodo === "diagnostica") {
+    return DESCRITORES_LP_DIAG_67;
+  }
+  return null;
+}
+
+function descritorEntryForQuestionIndex(index, group = "lp") {
+  if (index < 0 || group !== "lp") return null;
+  const list = descritoresLpAtivos();
+  if (!list) return null;
+  return list[index] || null;
+}
+
+function attachDescritorFields(row, index, group) {
+  const entry = descritorEntryForQuestionIndex(index, group);
+  return {
+    ...row,
+    descritor: formatDescritorTooltip(entry),
+    descricao: formatDescricaoTooltip(entry),
+  };
+}
+
 const state = {
   view: "dashboard",
   chartPanel: "comparativo",
@@ -1837,12 +2015,18 @@ function mergeQuestoesLpMat(lpMap, matMap, acLp, acMat, meta) {
     const qLp = meta.questoesLp[i];
     const qMat = meta.questoesMat[i];
     if (qLp && lpMap[qLp] != null) {
-      out.push({
-        q: `LP ${qLp.replace("Questão ", "Q")}`,
-        v: lpMap[qLp],
-        acertos: acLp[qLp] ?? null,
-        group: "lp",
-      });
+      out.push(
+        attachDescritorFields(
+          {
+            q: `LP ${qLp.replace("Questão ", "Q")}`,
+            v: lpMap[qLp],
+            acertos: acLp[qLp] ?? null,
+            group: "lp",
+          },
+          i,
+          "lp"
+        )
+      );
     }
     if (qMat && matMap[qMat] != null) {
       out.push({
@@ -1868,26 +2052,39 @@ function questoesData() {
     const mediaMap = isMat ? meta.mediaQuestoesMat : meta.mediaQuestoesLp;
     const acertosMap = isMat ? meta.acertosQuestoesMat : meta.acertosQuestoesLp;
     const source = isMat ? bundle.escolasQuestoesMat : bundle.escolasQuestoesLp;
+    const group = isMat ? "mat" : "lp";
 
     if (state.escola) {
       const keys = questoesEscopoKeys(source);
       if (keys.length) {
         const { media, acertos } = aggregateQuestoesFromKeys(source, keys, questoes);
-        return questoes.map((q) => ({
-          q,
-          v: media[q] ?? null,
-          acertos: acertos[q] ?? null,
-          group: isMat ? "mat" : "lp",
-        }));
+        return questoes.map((q, i) =>
+          attachDescritorFields(
+            {
+              q,
+              v: media[q] ?? null,
+              acertos: acertos[q] ?? null,
+              group,
+            },
+            i,
+            group
+          )
+        );
       }
     }
 
-    return questoes.map((q) => ({
-      q,
-      v: mediaMap[q] ?? null,
-      acertos: acertosMap?.[q] ?? null,
-      group: isMat ? "mat" : "lp",
-    }));
+    return questoes.map((q, i) =>
+      attachDescritorFields(
+        {
+          q,
+          v: mediaMap[q] ?? null,
+          acertos: acertosMap?.[q] ?? null,
+          group,
+        },
+        i,
+        group
+      )
+    );
   }
 
   // Português + Matemática: sempre LP e MAT intercalados (rede, escola ou turma)
@@ -2106,6 +2303,8 @@ function renderQuestoes() {
           label: "Acerto %",
           data: data.map((d) => d.v),
           acertos: data.map((d) => d.acertos ?? null),
+          descritores: data.map((d) => d.descritor || null),
+          descricoes: data.map((d) => d.descricao || null),
           backgroundColor: data.map(corQuestao),
           borderRadius: 6,
         },
@@ -2129,7 +2328,20 @@ function renderQuestoes() {
       },
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: (ctx) => fmtPct(ctx.raw) } },
+        tooltip: {
+          callbacks: {
+            title: (items) => {
+              const item = items?.[0];
+              if (!item) return "";
+              const descritor = item.dataset?.descritores?.[item.dataIndex];
+              return descritor || item.label || "";
+            },
+            label: (ctx) => {
+              const descricao = ctx.dataset?.descricoes?.[ctx.dataIndex];
+              return descricao || fmtPct(ctx.raw);
+            },
+          },
+        },
       },
     },
     plugins: [questoesBarLabelsPlugin],
