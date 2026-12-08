@@ -4550,7 +4550,514 @@ function bindEvents() {
 
   document.getElementById("btnExport").addEventListener("click", () => exportCsv(activeRows()));
 
+  document.getElementById("btnPrintChart")?.addEventListener("click", () => {
+    openPrintPreview().catch((err) => {
+      console.error("Pré-visualização:", err);
+      alert(
+        "Não foi possível gerar a pré-visualização do gráfico." +
+          (err?.message ? `\n\nDetalhe: ${err.message}` : "")
+      );
+    });
+  });
+  document.getElementById("btnDownloadPdf")?.addEventListener("click", () => {
+    downloadPrintPdf().catch((err) => {
+      console.error(err);
+      alert("Não foi possível gerar o PDF. Verifique se a biblioteca jsPDF carregou.");
+    });
+  });
+  document.getElementById("btnConfirmPrint")?.addEventListener("click", () => {
+    confirmPrintPreview();
+  });
+  document.querySelectorAll("[data-close-preview]").forEach((el) => {
+    el.addEventListener("click", closePrintPreview);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !document.getElementById("printPreview")?.hidden) {
+      closePrintPreview();
+    }
+  });
+
   window.addEventListener("resize", () => resizeVisibleCharts());
+}
+
+const printPreviewState = {
+  dataUrl: null,
+  title: "",
+  baseName: "adse-grafico",
+  filename: "adse-grafico.pdf",
+};
+
+function anoAtual() {
+  return Number(state.ano || anosDisponiveis()[0] || 6);
+}
+
+function chartPanelTitle() {
+  const map = {
+    comparativo: "Diagnóstica × Percurso × Saída",
+    faixasRanking: "Faixas e Ranking",
+    questoes: "Desempenho por questão",
+    proficiencia: "Mapa de Proficiência",
+  };
+  return map[state.chartPanel] || "Gráfico ADSE";
+}
+
+function printCaptureTarget() {
+  if (state.view === "table") return document.getElementById("viewTable");
+  const map = {
+    comparativo: "#panelComparativo .chart-card",
+    faixasRanking: "#panelFaixasRanking",
+    questoes: "#panelQuestoes .chart-card",
+    proficiencia: "#panelProficiencia",
+  };
+  return document.querySelector(map[state.chartPanel] || map.comparativo);
+}
+
+function printFilterLabels() {
+  const items = [];
+  items.push(`Ano: ${anoAtual()}º ano`);
+  items.push(`Visão: ${state.visao === "escolas" ? "escolas" : "turmas"}`);
+  items.push(`Disciplina: ${DISCIPLINAS[state.disciplina] || state.disciplina}`);
+  items.push(`Período: ${labelPeriodo(state.periodo)}`);
+  if (state.escola) items.push(`Escola: ${shortSchool(state.escola)}`);
+  if (state.turma) items.push(`Turma: ${state.turma}`);
+  if (state.faixa) {
+    items.push(`Faixa: ${faixasAtivas().find((f) => f.key === state.faixa)?.label || state.faixa}`);
+  }
+  items.push(`Painel: ${chartPanelTitle()}`);
+  return items;
+}
+
+function renderPrintFilters() {
+  const list = document.getElementById("printPreviewFilters");
+  if (!list) return;
+  list.innerHTML = printFilterLabels()
+    .map((label) => `<li>${label}</li>`)
+    .join("");
+}
+
+function closePrintPreview() {
+  const modal = document.getElementById("printPreview");
+  if (modal) modal.hidden = true;
+}
+
+function waitFrames(n = 2) {
+  return new Promise((resolve) => {
+    const step = () => {
+      if (n <= 0) return resolve();
+      n -= 1;
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+/** Expande áreas com scroll para a captura incluir TODO o gráfico. */
+async function withFullChartCapture(target, run) {
+  const backups = [];
+  const save = (el) => {
+    if (!el || backups.some((b) => b.el === el)) return;
+    backups.push({
+      el,
+      cssText: el.style.cssText,
+    });
+  };
+  const expand = (el) => {
+    if (!el) return;
+    save(el);
+    el.style.overflow = "visible";
+    el.style.overflowX = "visible";
+    el.style.overflowY = "visible";
+    el.style.maxWidth = "none";
+    el.style.maxHeight = "none";
+  };
+
+  expand(target);
+  target
+    .querySelectorAll(
+      ".chart-comparativo-scroll, .chart-comparativo-inner, .chart-wrap, .chart-wrap.tall, .table-scroll, .ranking-slot, .layout-bottom, .questoes-layout"
+    )
+    .forEach(expand);
+
+  const wrap = document.getElementById("chartComparativoWrap");
+  const scroller = document.getElementById("chartComparativoScroller");
+  if (wrap && target.contains(wrap)) {
+    const labels = charts.comparativo?.data?.labels?.length || 0;
+    const need = Math.max(wrap.scrollWidth, Math.max(1, labels) * 88, scroller?.clientWidth || 0);
+    expand(scroller);
+    save(wrap);
+    wrap.style.width = `${need}px`;
+    wrap.style.minWidth = `${need}px`;
+    if (scroller) {
+      scroller.style.width = `${need}px`;
+      scroller.style.minWidth = `${need}px`;
+      scroller.scrollLeft = 0;
+    }
+  }
+
+  ["chartRankingWrap", "chartRankingEscolasWrap", "chartProficienciaWrap"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || !target.contains(el)) return;
+    expand(el);
+    const fullH = Math.max(el.scrollHeight, el.clientHeight);
+    el.style.height = `${fullH}px`;
+    el.style.minHeight = `${fullH}px`;
+  });
+
+  const fullW = Math.max(target.scrollWidth, wrap?.scrollWidth || 0, scroller?.scrollWidth || 0);
+  if (fullW > target.clientWidth) {
+    save(target);
+    target.style.width = `${fullW}px`;
+    target.style.minWidth = `${fullW}px`;
+  }
+
+  resizeVisibleCharts();
+  await waitFrames(3);
+
+  try {
+    return await run(target);
+  } finally {
+    backups
+      .slice()
+      .reverse()
+      .forEach(({ el, cssText }) => {
+        el.style.cssText = cssText;
+      });
+    syncComparativoWidth();
+    resizeVisibleCharts();
+  }
+}
+
+function hexToRgba(hex, alpha = 1) {
+  const raw = String(hex || "").trim().replace("#", "");
+  if (raw.length !== 6 && raw.length !== 3) return `rgba(0,0,0,${alpha})`;
+  const full =
+    raw.length === 3
+      ? raw
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : raw;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if (![r, g, b].every(Number.isFinite)) return `rgba(0,0,0,${alpha})`;
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/** html2canvas 1.4 não entende color-mix()/color() — remove e troca por rgba sólido. */
+function sanitizeCloneForHtml2Canvas(clonedDoc) {
+  const sheets = [...clonedDoc.querySelectorAll('style, link[rel="stylesheet"]')];
+  sheets.forEach((node) => {
+    if (node.tagName === "STYLE" && /color-mix\s*\(/i.test(node.textContent || "")) {
+      node.textContent = (node.textContent || "").replace(/color-mix\([^)]*\)/gi, "transparent");
+    }
+  });
+
+  try {
+    [...clonedDoc.styleSheets].forEach((sheet) => {
+      try {
+        const rules = sheet.cssRules;
+        if (!rules) return;
+        for (let i = rules.length - 1; i >= 0; i -= 1) {
+          const text = rules[i]?.cssText || "";
+          if (/color-mix\s*\(/i.test(text) || /lab\s*\(/i.test(text) || /oklch\s*\(/i.test(text)) {
+            sheet.deleteRule(i);
+          }
+        }
+      } catch {
+        /* stylesheet cross-origin / file:// */
+      }
+    });
+  } catch {
+    /* ignore */
+  }
+
+  const isDark = clonedDoc.documentElement.getAttribute("data-theme") === "dark";
+  const panelBg = isDark ? "#2a2a30" : "#f0f0f2";
+  const panelBorder = isDark ? "#3a3a42" : "#d8d8de";
+  const itemBg = isDark ? "#1c1c22" : "#ffffff";
+  const softBg = isDark ? "#24242a" : "#f4f4f6";
+
+  const fixVar = (el, varName, alphaBg = 0.28, alphaBorder = 0.55) => {
+    const color =
+      el.style.getPropertyValue(varName).trim() ||
+      getComputedStyle(el).getPropertyValue(varName).trim();
+    if (!color || color.startsWith("color")) return;
+    el.style.setProperty("background", hexToRgba(color, alphaBg), "important");
+    el.style.setProperty("border-color", hexToRgba(color, alphaBorder), "important");
+    el.style.setProperty("box-shadow", "none", "important");
+  };
+
+  clonedDoc.querySelectorAll(".niveis-pill").forEach((el) => fixVar(el, "--nivel-color", 0.28, 0.55));
+  clonedDoc.querySelectorAll(".status-card").forEach((el) => fixVar(el, "--status-color", 0.16, 0.28));
+  clonedDoc.querySelectorAll(".questoes-legend-item, [style*='--faixa-color']").forEach((el) =>
+    fixVar(el, "--faixa-color", 0.14, 0.28)
+  );
+  clonedDoc.querySelectorAll(".prof-kpi, [style*='--prof-color']").forEach((el) =>
+    fixVar(el, "--prof-color", 0.18, 0.4)
+  );
+  clonedDoc.querySelectorAll(".tag-ranking, [style*='--tag']").forEach((el) =>
+    fixVar(el, "--tag", 0.18, 0.4)
+  );
+
+  clonedDoc.querySelectorAll(".questoes-legend-panel, .ranking-faixas-legend").forEach((el) => {
+    el.style.setProperty("background", panelBg, "important");
+    el.style.setProperty("border-color", panelBorder, "important");
+  });
+  clonedDoc.querySelectorAll(".questoes-legend-item").forEach((el) => {
+    const color = el.style.getPropertyValue("--faixa-color").trim();
+    el.style.setProperty("background", itemBg, "important");
+    if (color) el.style.setProperty("border-color", color, "important");
+    el.style.setProperty("box-shadow", "none", "important");
+  });
+  clonedDoc.querySelectorAll(".questoes-legend-dot").forEach((el) => {
+    el.style.setProperty("box-shadow", "none", "important");
+  });
+  clonedDoc.querySelectorAll(".chart-tab, .prof-scale-legend").forEach((el) => {
+    el.style.setProperty("background", softBg, "important");
+    el.style.setProperty("border-color", panelBorder, "important");
+  });
+
+  clonedDoc.body.querySelectorAll("*").forEach((el) => {
+    try {
+      const cs = getComputedStyle(el);
+      ["backgroundColor", "borderColor", "color", "boxShadow"].forEach((prop) => {
+        const val = String(cs[prop] || "");
+        if (!/color-mix|lab\(|oklch\(|color\(/i.test(val)) return;
+        if (prop === "backgroundColor") el.style.setProperty("background", itemBg, "important");
+        else if (prop === "borderColor") el.style.setProperty("border-color", panelBorder, "important");
+        else if (prop === "boxShadow") el.style.setProperty("box-shadow", "none", "important");
+        else el.style.setProperty("color", isDark ? "#f2f2f4" : "#141418", "important");
+      });
+    } catch {
+      /* ignore elemento problemático no clone */
+    }
+  });
+
+  const safe = clonedDoc.createElement("style");
+  safe.setAttribute("data-print-safe", "1");
+  safe.textContent = `
+    .niveis-pill, .status-card, .questoes-legend-item, .prof-kpi, .tag-ranking,
+    .chart-tab, .prof-scale-legend, .prof-nivel, .legend li,
+    .questoes-legend-panel, .ranking-faixas-legend {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .questoes-legend-panel, .ranking-faixas-legend {
+      background: ${panelBg} !important;
+      border-color: ${panelBorder} !important;
+    }
+    .questoes-legend-item {
+      background: ${itemBg} !important;
+      box-shadow: none !important;
+    }
+    .questoes-legend-dot { box-shadow: none !important; }
+    .niveis-table tbody tr:hover td { background: transparent !important; }
+    .prof-scale-group[data-band="insuficiente"] .niveis-pill { background: rgba(255,59,48,.28) !important; border-color: rgba(255,59,48,.55) !important; }
+    .prof-scale-group[data-band="basico"] .niveis-pill { background: rgba(255,159,10,.28) !important; border-color: rgba(255,159,10,.55) !important; }
+    .prof-scale-group[data-band="proficiente"] .niveis-pill { background: rgba(61,123,255,.28) !important; border-color: rgba(61,123,255,.55) !important; }
+    .prof-scale-group[data-band="avancado"] .niveis-pill { background: rgba(48,209,88,.28) !important; border-color: rgba(48,209,88,.55) !important; }
+  `;
+  clonedDoc.head.appendChild(safe);
+}
+
+async function capturePrintCanvas(target) {
+  const rawBg = getComputedStyle(document.documentElement).getPropertyValue("--card").trim() || "#ffffff";
+  const bg = /color-mix|lab\(|oklch\(|color\(/i.test(rawBg) ? "#ffffff" : rawBg || "#ffffff";
+  return withFullChartCapture(target, async (el) => {
+    const width = Math.max(1, Math.ceil(Math.max(el.scrollWidth, el.offsetWidth, 320)));
+    const height = Math.max(1, Math.ceil(Math.max(el.scrollHeight, el.offsetHeight, 240)));
+    const maxSide = Math.max(width, height);
+    const scale = Math.max(0.6, Math.min(2, 3600 / maxSide));
+    const opts = {
+      scale,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: bg,
+      logging: false,
+      width,
+      height,
+      windowWidth: width,
+      windowHeight: height,
+      scrollX: 0,
+      scrollY: 0,
+      x: 0,
+      y: 0,
+      onclone: (clonedDoc) => sanitizeCloneForHtml2Canvas(clonedDoc),
+    };
+    try {
+      return await html2canvas(el, opts);
+    } catch (err) {
+      console.warn("html2canvas falhou na 1ª tentativa:", err);
+      return await html2canvas(el, {
+        ...opts,
+        width: undefined,
+        height: undefined,
+        windowWidth: undefined,
+        windowHeight: undefined,
+        scale: 1,
+        allowTaint: true,
+        foreignObjectRendering: false,
+      });
+    }
+  });
+}
+
+async function openPrintPreview() {
+  if (typeof html2canvas !== "function") {
+    throw new Error("html2canvas não carregou");
+  }
+  const btn = document.getElementById("btnPrintChart");
+  const target = printCaptureTarget();
+  if (!target) throw new Error("Painel do gráfico não encontrado");
+
+  btn?.classList.add("is-busy");
+  try {
+    const canvas = await capturePrintCanvas(target);
+    const dataUrl = canvas.toDataURL("image/png");
+    const title = chartPanelTitle();
+    const safeName = title
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\w]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .toLowerCase();
+
+    printPreviewState.dataUrl = dataUrl;
+    printPreviewState.title = title;
+    printPreviewState.baseName = `adse-${anoAtual()}ano-${safeName || "grafico"}`;
+    printPreviewState.filename = `${printPreviewState.baseName}.pdf`;
+
+    const img = document.getElementById("printPreviewImg");
+    const htmlBox = document.getElementById("printPreviewHtml");
+    if (img) {
+      img.hidden = false;
+      img.src = dataUrl;
+    }
+    if (htmlBox) {
+      htmlBox.hidden = true;
+      htmlBox.innerHTML = "";
+    }
+
+    const sub = document.getElementById("printPreviewSub");
+    if (sub) {
+      sub.textContent = `${anoAtual()}º ano · ${title} · gráfico completo (todas as turmas/escolas)`;
+    }
+
+    renderPrintFilters();
+    const modal = document.getElementById("printPreview");
+    if (modal) modal.hidden = false;
+  } finally {
+    btn?.classList.remove("is-busy");
+  }
+}
+
+async function downloadPrintPdf() {
+  if (!printPreviewState.dataUrl) {
+    await openPrintPreview();
+  }
+  const jsPdfNs = window.jspdf;
+  const JsPDF = jsPdfNs?.jsPDF || window.jsPDF;
+  if (!JsPDF) throw new Error("jsPDF não carregou");
+  if (!printPreviewState.dataUrl) throw new Error("Sem imagem para o PDF");
+
+  const img = new Image();
+  img.src = printPreviewState.dataUrl;
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  });
+
+  const margin = 10;
+  const headerH = 16;
+  const pxToMm = 0.264583;
+  const contentW = img.width * pxToMm;
+  const contentH = img.height * pxToMm;
+  const pageW = Math.max(297, contentW + margin * 2);
+  const pageH = Math.max(210, contentH + margin * 2 + headerH);
+  const orientation = pageW >= pageH ? "landscape" : "portrait";
+  const pdf = new JsPDF({ orientation, unit: "mm", format: [pageW, pageH] });
+
+  const maxW = pageW - margin * 2;
+  const maxH = pageH - margin * 2 - headerH;
+  const ratio = Math.min(maxW / img.width, maxH / img.height);
+  const drawW = img.width * ratio;
+  const drawH = img.height * ratio;
+  const x = (pageW - drawW) / 2;
+  const y = margin + headerH;
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(12);
+  pdf.text(`ADSE · ${anoAtual()}º Ano · São José da Tapera`, margin, margin + 5);
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(10);
+  pdf.text(printPreviewState.title || "Gráfico", margin, margin + 11);
+  pdf.addImage(printPreviewState.dataUrl, "PNG", x, y, drawW, drawH);
+  pdf.save(printPreviewState.filename || "adse-grafico.pdf");
+}
+
+function confirmPrintPreview() {
+  if (!printPreviewState.dataUrl) {
+    alert("Gere a pré-visualização antes de imprimir.");
+    return;
+  }
+
+  let frame = document.getElementById("printFrame");
+  if (!frame) {
+    frame = document.createElement("iframe");
+    frame.id = "printFrame";
+    frame.title = "Impressão do gráfico";
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText =
+      "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;";
+    document.body.appendChild(frame);
+  }
+
+  const filters = printFilterLabels().map((f) => `<li>${f}</li>`).join("");
+  const title = printPreviewState.title || "Gráfico";
+  const doc = frame.contentDocument || frame.contentWindow?.document;
+  if (!doc) {
+    alert("Não foi possível preparar a impressão.");
+    return;
+  }
+
+  doc.open();
+  doc.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${title}</title>
+    <style>
+      @page { size: auto; margin: 10mm; }
+      html, body { margin: 0; padding: 0; background: #fff; color: #141418; }
+      body { font-family: "DM Sans", Segoe UI, sans-serif; padding: 12px; }
+      h1 { font-size: 16px; margin: 0 0 8px; }
+      ul { padding-left: 18px; margin: 0 0 12px; color: #555; font-size: 12px; }
+      img { max-width: 100%; height: auto; display: block; }
+      @media print {
+        body { padding: 0; }
+        h1 { font-size: 13px; }
+      }
+    </style></head><body>
+    <h1>ADSE · ${anoAtual()}º Ano — ${title}</h1>
+    <ul>${filters}</ul>
+    <img id="printImg" src="${printPreviewState.dataUrl}" alt="${title}" />
+    </body></html>`);
+  doc.close();
+
+  const triggerPrint = () => {
+    try {
+      frame.contentWindow?.focus();
+      frame.contentWindow?.print();
+    } catch (err) {
+      console.error(err);
+      alert("Não foi possível abrir a impressão.");
+    }
+  };
+
+  const img = doc.getElementById("printImg");
+  if (img && !img.complete) {
+    img.onload = () => setTimeout(triggerPrint, 50);
+    img.onerror = triggerPrint;
+  } else {
+    setTimeout(triggerPrint, 50);
+  }
 }
 
 function init() {

@@ -1630,3 +1630,135 @@ html[data-theme="dark"] .prof-scale-levels li {
     padding-bottom: 0;
   }
 }
+
+/* Pré-visualização / PDF */
+.print-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.print-preview[hidden] {
+  display: none !important;
+}
+.print-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 8, 12, 0.62);
+  backdrop-filter: blur(4px);
+}
+.print-preview-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(1080px, 100%);
+  max-height: min(92vh, 920px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+.print-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.print-preview-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.print-preview-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.print-preview-filters-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.print-preview-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.print-preview-chips li {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+}
+.print-preview-body {
+  flex: 1;
+  min-height: 220px;
+  overflow: auto;
+  border-radius: 14px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  padding: 12px;
+}
+#printPreviewImg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: #fff;
+}
+.print-preview-html {
+  color: var(--text);
+}
+.print-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.print-preview-actions .btn:not(.btn-primary) {
+  background: var(--hover);
+  color: var(--text);
+}
+.print-preview-actions .btn-primary {
+  background: var(--blue);
+  color: #0b1020;
+}
+#btnPrintChart.is-busy {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.sidebar-print {
+  margin-top: 4px;
+}
+
+@media (max-width: 760px) {
+  .print-preview-dialog {
+    width: min(100%, 100vw);
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    padding: 12px;
+  }
+
+  .print-preview-actions {
+    justify-content: stretch;
+  }
+
+  .print-preview-actions .btn {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 120px;
+  }
+}
