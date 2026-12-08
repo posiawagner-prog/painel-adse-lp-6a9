@@ -1846,6 +1846,14 @@ function setAno(ano) {
   return true;
 }
 
+function anoPadrao() {
+  if (state.ano) return Number(state.ano);
+  if (typeof DADOS_META !== "undefined") {
+    return Number(DADOS_META.anoPadrao ?? anosDisponiveis()[0] ?? 6);
+  }
+  return Number(DADOS?.meta?.ano || anosDisponiveis()[0] || 6);
+}
+
 function periodoPadrao() {
   return DADOS.meta?.periodoPadrao || DADOS.meta?.periodo || PERIODO_DADOS;
 }
@@ -4559,6 +4567,12 @@ function bindEvents() {
       );
     });
   });
+  document.getElementById("btnDownloadJpg")?.addEventListener("click", () => {
+    downloadPrintJpg().catch((err) => {
+      console.error(err);
+      alert("Não foi possível gerar o JPG.");
+    });
+  });
   document.getElementById("btnDownloadPdf")?.addEventListener("click", () => {
     downloadPrintPdf().catch((err) => {
       console.error(err);
@@ -4587,10 +4601,6 @@ const printPreviewState = {
   filename: "adse-grafico.pdf",
 };
 
-function anoAtual() {
-  return Number(state.ano || anosDisponiveis()[0] || 6);
-}
-
 function chartPanelTitle() {
   const map = {
     comparativo: "Diagnóstica × Percurso × Saída",
@@ -4614,7 +4624,7 @@ function printCaptureTarget() {
 
 function printFilterLabels() {
   const items = [];
-  items.push(`Ano: ${anoAtual()}º ano`);
+  items.push(`Ano: ${state.ano || anoPadrao()}º ano`);
   items.push(`Visão: ${state.visao === "escolas" ? "escolas" : "turmas"}`);
   items.push(`Disciplina: ${DISCIPLINAS[state.disciplina] || state.disciplina}`);
   items.push(`Período: ${labelPeriodo(state.periodo)}`);
@@ -4694,6 +4704,7 @@ async function withFullChartCapture(target, run) {
     }
   }
 
+  // Rankings verticais longos: libera altura total
   ["chartRankingWrap", "chartRankingEscolasWrap", "chartProficienciaWrap"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el || !target.contains(el)) return;
@@ -4703,6 +4714,7 @@ async function withFullChartCapture(target, run) {
     el.style.minHeight = `${fullH}px`;
   });
 
+  // Card/painel acompanha a largura total expandida
   const fullW = Math.max(target.scrollWidth, wrap?.scrollWidth || 0, scroller?.scrollWidth || 0);
   if (fullW > target.clientWidth) {
     save(target);
@@ -4800,6 +4812,7 @@ function sanitizeCloneForHtml2Canvas(clonedDoc) {
     fixVar(el, "--tag", 0.18, 0.4)
   );
 
+  // Painéis/legendas com color-mix no CSS externo (file:// não deixa apagar a regra)
   clonedDoc.querySelectorAll(".questoes-legend-panel, .ranking-faixas-legend").forEach((el) => {
     el.style.setProperty("background", panelBg, "important");
     el.style.setProperty("border-color", panelBorder, "important");
@@ -4818,6 +4831,7 @@ function sanitizeCloneForHtml2Canvas(clonedDoc) {
     el.style.setProperty("border-color", panelBorder, "important");
   });
 
+  // Última passagem: qualquer computed style ainda com color-mix/lab/oklch
   clonedDoc.body.querySelectorAll("*").forEach((el) => {
     try {
       const cs = getComputedStyle(el);
@@ -4867,6 +4881,7 @@ async function capturePrintCanvas(target) {
   return withFullChartCapture(target, async (el) => {
     const width = Math.max(1, Math.ceil(Math.max(el.scrollWidth, el.offsetWidth, 320)));
     const height = Math.max(1, Math.ceil(Math.max(el.scrollHeight, el.offsetHeight, 240)));
+    // Evita estourar o limite de pixels do canvas do navegador
     const maxSide = Math.max(width, height);
     const scale = Math.max(0.6, Math.min(2, 3600 / maxSide));
     const opts = {
@@ -4889,6 +4904,7 @@ async function capturePrintCanvas(target) {
       return await html2canvas(el, opts);
     } catch (err) {
       console.warn("html2canvas falhou na 1ª tentativa:", err);
+      // Retry mais conservador (sem width/height fixos + escala menor)
       return await html2canvas(el, {
         ...opts,
         width: undefined,
@@ -4925,7 +4941,7 @@ async function openPrintPreview() {
 
     printPreviewState.dataUrl = dataUrl;
     printPreviewState.title = title;
-    printPreviewState.baseName = `adse-${anoAtual()}ano-${safeName || "grafico"}`;
+    printPreviewState.baseName = `adse-${state.ano || anoPadrao()}ano-${safeName || "grafico"}`;
     printPreviewState.filename = `${printPreviewState.baseName}.pdf`;
 
     const img = document.getElementById("printPreviewImg");
@@ -4941,7 +4957,7 @@ async function openPrintPreview() {
 
     const sub = document.getElementById("printPreviewSub");
     if (sub) {
-      sub.textContent = `${anoAtual()}º ano · ${title} · gráfico completo (todas as turmas/escolas)`;
+      sub.textContent = `${state.ano || anoPadrao()}º ano · ${title} · gráfico completo (todas as turmas/escolas)`;
     }
 
     renderPrintFilters();
@@ -4950,6 +4966,37 @@ async function openPrintPreview() {
   } finally {
     btn?.classList.remove("is-busy");
   }
+}
+
+async function downloadPrintJpg() {
+  if (!printPreviewState.dataUrl) {
+    await openPrintPreview();
+  }
+  if (!printPreviewState.dataUrl) throw new Error("Sem imagem para o JPG");
+
+  const img = new Image();
+  img.src = printPreviewState.dataUrl;
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth || img.width;
+  canvas.height = img.naturalHeight || img.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas indisponível");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0);
+
+  const jpgUrl = canvas.toDataURL("image/jpeg", 0.92);
+  const link = document.createElement("a");
+  link.href = jpgUrl;
+  link.download = `${printPreviewState.baseName || "adse-grafico"}.jpg`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }
 
 async function downloadPrintPdf() {
@@ -4970,6 +5017,7 @@ async function downloadPrintPdf() {
 
   const margin = 10;
   const headerH = 16;
+  // Página sob medida para caber o gráfico inteiro sem cortar
   const pxToMm = 0.264583;
   const contentW = img.width * pxToMm;
   const contentH = img.height * pxToMm;
@@ -4988,7 +5036,7 @@ async function downloadPrintPdf() {
 
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(12);
-  pdf.text(`ADSE · ${anoAtual()}º Ano · São José da Tapera`, margin, margin + 5);
+  pdf.text(`ADSE · ${state.ano || anoPadrao()}º Ano · São José da Tapera`, margin, margin + 5);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(10);
   pdf.text(printPreviewState.title || "Gráfico", margin, margin + 11);
@@ -5002,6 +5050,7 @@ function confirmPrintPreview() {
     return;
   }
 
+  // Impressão via iframe oculto (evita bloqueio de pop-up do navegador)
   let frame = document.getElementById("printFrame");
   if (!frame) {
     frame = document.createElement("iframe");
@@ -5035,7 +5084,7 @@ function confirmPrintPreview() {
         h1 { font-size: 13px; }
       }
     </style></head><body>
-    <h1>ADSE · ${anoAtual()}º Ano — ${title}</h1>
+    <h1>ADSE · ${state.ano || anoPadrao()}º Ano — ${title}</h1>
     <ul>${filters}</ul>
     <img id="printImg" src="${printPreviewState.dataUrl}" alt="${title}" />
     </body></html>`);
@@ -5059,6 +5108,7 @@ function confirmPrintPreview() {
     setTimeout(triggerPrint, 50);
   }
 }
+
 
 function init() {
   const anoPadrao =
