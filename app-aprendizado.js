@@ -1020,10 +1020,10 @@ const DESCRITORES_LP_SAIDA_6 = [
   },
   {
     d: null,
-    h: null,
+    h: "EF06LP06",
     n: null,
     descD: null,
-    descH: null,
+    descH: "Empregar, adequadamente, as regras de concordância nominal (relações entre os substantivos e seus determinantes) e as regras de concordância verbal (relações entre o verbo e o sujeito simples e composto).",
   },
 ];
 
@@ -1178,10 +1178,10 @@ const DESCRITORES_LP_SAIDA_7 = [
   },
   {
     d: null,
-    h: null,
+    h: "EF06LP06",
     n: null,
     descD: null,
-    descH: null,
+    descH: "Empregar, adequadamente, as regras de concordância nominal (relações entre os substantivos e seus determinantes) e as regras de concordância verbal (relações entre o verbo e o sujeito simples e composto).",
   },
 ];
 
