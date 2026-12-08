@@ -1239,13 +1239,14 @@ html[data-theme="light"] .tag-ranking {
   color: #fff;
   text-align: left;
 }
-/* Justifica só os textos longos que quebram em 2 linhas */
+/* Um único bloco: justifica e sobe as palavras (sem linha órfã) */
 .chart-questoes-tooltip-body.is-justified {
   text-align: justify;
+  text-align-last: left;
   text-justify: inter-word;
-}
-.chart-questoes-tooltip-body div + div {
-  margin-top: 1px;
+  hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 .questoes-legend-panel {
   display: flex;

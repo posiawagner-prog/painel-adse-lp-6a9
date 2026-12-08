@@ -1729,26 +1729,6 @@ function attachDescritorFields(row, index, group) {
   };
 }
 
-/**
- * Só quando o texto é longo o bastante para cortar na caixa escura:
- * quebra em 2 linhas. Textos curtos permanecem iguais.
- */
-function wrapTooltipIfNeeded(text, maxChars = 150) {
-  const raw = String(text || "").trim();
-  if (!raw) return [];
-  if (raw.length <= maxChars) return [raw];
-  const words = raw.split(/\s+/);
-  let line1 = "";
-  let i = 0;
-  for (; i < words.length; i += 1) {
-    const next = line1 ? `${line1} ${words[i]}` : words[i];
-    if (next.length > maxChars && line1) break;
-    line1 = next;
-  }
-  const line2 = words.slice(i).join(" ");
-  return line2 ? [line1, line2] : [line1];
-}
-
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -1771,8 +1751,8 @@ function getQuestoesTooltipEl() {
 }
 
 /**
- * Caixa escura no padrão nativo. Só justifica quando o texto
- * precisou quebrar em 2 linhas (casos que cortavam).
+ * Caixa escura nativa. Textos longos: um único bloco justificado
+ * (sem quebrar em divs artificiais que deixam palavra sozinha).
  */
 function questoesExternalTooltip(context) {
   const { chart, tooltip } = context;
@@ -1786,19 +1766,17 @@ function questoesExternalTooltip(context) {
   const dataset = dataPoint?.dataset;
   const idx = dataPoint?.dataIndex ?? -1;
   const descritor = dataset?.descritores?.[idx] || dataPoint?.label || "";
-  const descricao = dataset?.descricoes?.[idx] || "";
-  const lines = descricao ? wrapTooltipIfNeeded(descricao) : [fmtPct(dataPoint?.raw)];
-  const multiline = lines.length > 1;
+  const descricao = String(dataset?.descricoes?.[idx] || "").trim();
+  const bodyText = descricao || fmtPct(dataPoint?.raw);
+  const longText = descricao.length > 78;
 
   const titleHtml = descritor
     ? `<div class="chart-questoes-tooltip-title">${escapeHtml(descritor)}</div>`
     : "";
-  const bodyHtml = `<div class="chart-questoes-tooltip-body${multiline ? " is-justified" : ""}">${lines
-    .map((line) => `<div>${escapeHtml(line)}</div>`)
-    .join("")}</div>`;
+  const bodyHtml = `<div class="chart-questoes-tooltip-body${longText ? " is-justified" : ""}">${escapeHtml(bodyText)}</div>`;
 
   el.innerHTML = `${titleHtml}${bodyHtml}`;
-  el.classList.toggle("is-multiline", multiline);
+  el.classList.toggle("is-multiline", longText);
   el.hidden = false;
 
   const { offsetLeft: positionX, offsetTop: positionY } = chart.canvas;
