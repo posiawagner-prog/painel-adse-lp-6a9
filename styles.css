@@ -1211,6 +1211,44 @@ html[data-theme="light"] .tag-ranking {
 .questoes-layout .chart-wrap.tall {
   min-width: 0;
 }
+/* Mesmo padrão visual do tooltip nativo do Chart.js */
+.chart-questoes-tooltip {
+  position: absolute;
+  z-index: 40;
+  max-width: min(360px, 90%);
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  pointer-events: none;
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+.chart-questoes-tooltip.is-multiline {
+  width: min(360px, 90%);
+}
+.chart-questoes-tooltip-title {
+  font-weight: 700;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: #fff;
+  text-align: left;
+}
+.chart-questoes-tooltip-body {
+  color: #fff;
+  text-align: left;
+}
+.chart-questoes-tooltip-body.is-multiline {
+  text-align: justify;
+  text-justify: inter-word;
+}
+.chart-questoes-tooltip-body div + div {
+  margin-top: 1px;
+}
 .questoes-legend-panel {
   display: flex;
   align-items: center;
