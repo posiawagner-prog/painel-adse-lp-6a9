@@ -1019,11 +1019,11 @@ const DESCRITORES_LP_SAIDA_6 = [
     descH: null,
   },
   {
-    d: "D19",
+    d: null,
     h: null,
     n: null,
-    descD: "Reconhecer o efeito de sentido decorrente da exploração de recursos ortográficos e/ou morfossintáticos",
-    descH: "Concordância verbal (código ausente no PDF; inferido D19)",
+    descD: null,
+    descH: null,
   },
 ];
 
@@ -1177,11 +1177,11 @@ const DESCRITORES_LP_SAIDA_7 = [
     descH: null,
   },
   {
-    d: "D19",
+    d: null,
     h: null,
     n: null,
-    descD: "Reconhecer o efeito de sentido decorrente da exploração de recursos ortográficos e/ou morfossintáticos",
-    descH: "Concordância verbal (código ausente no PDF; inferido D19)",
+    descD: null,
+    descH: null,
   },
 ];
 
