@@ -1202,6 +1202,98 @@ html[data-theme="light"] .tag-ranking {
   justify-self: center;
 }
 
+.questoes-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.questoes-layout .chart-wrap.tall {
+  min-width: 0;
+}
+.questoes-legend-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--soft) 70%, transparent);
+  border: 1px solid var(--border);
+}
+.questoes-legend-caption {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #000000;
+  margin-right: 2px;
+}
+.questoes-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.questoes-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--faixa-color, var(--border)) 28%, var(--border));
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.questoes-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--faixa-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--faixa-color) 20%, transparent);
+}
+.questoes-legend-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #000000;
+}
+.questoes-legend-range {
+  font-size: 10px;
+  font-weight: 500;
+  color: #000000;
+}
+.questoes-legend-count {
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #000000;
+  min-width: 1.1ch;
+}
+html[data-theme="dark"] .questoes-legend-caption,
+html[data-theme="dark"] .questoes-legend-label,
+html[data-theme="dark"] .questoes-legend-range,
+html[data-theme="dark"] .questoes-legend-count {
+  color: #000000;
+}
+html[data-theme="dark"] .questoes-legend-panel {
+  background: color-mix(in srgb, var(--soft) 78%, transparent);
+}
+html[data-theme="dark"] .questoes-legend-item {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+}
+@media (max-width: 760px) {
+  .questoes-legend-range {
+    display: none;
+  }
+}
+
 .chart-tab {
   display: flex;
   flex-direction: column;

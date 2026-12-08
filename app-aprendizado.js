@@ -1,29 +1,40 @@
 /**
  * Faixas = coluna APRENDIZADO sobre PROFICIÊNCIA (BI).
- * LP 8º/9º (escala 375): ≤199 Insuficiente · 200–274 Básico · 275–324 Proficiente · ≥325 Avançado
+ * LP 6º–9º (escala 375): ≤199 Insuficiente · 200–274 Básico · 275–324 Proficiente · ≥325 Avançado
+ * Mesmo padrão cromático do painel 4º/5º (desempenho por questão).
  */
+const COR_APREND = {
+  insuficiente: "#FF3B30",
+  basico: "#FF9F0A",
+  proficiente: "#3D7BFF",
+  avancado: "#30D158",
+};
+
 const FAIXAS_LP = [
-  { key: "insuficiente", label: "Insuficiente (≤ 199)", color: "#FF3B30", aprendizado: "INSUFICIENTE" },
-  { key: "basico", label: "Básico (200–274)", color: "#FF9F0A", aprendizado: "BÁSICO" },
-  { key: "proficiente", label: "Proficiente (275–324)", color: "#3D7BFF", aprendizado: "PROFICIENTE" },
-  { key: "avancado", label: "Avançado (≥ 325)", color: "#30D158", aprendizado: "AVANÇADO" },
+  { key: "insuficiente", label: "Insuficiente (≤ 199)", color: COR_APREND.insuficiente, aprendizado: "INSUFICIENTE" },
+  { key: "basico", label: "Básico (200–274)", color: COR_APREND.basico, aprendizado: "BÁSICO" },
+  { key: "proficiente", label: "Proficiente (275–324)", color: COR_APREND.proficiente, aprendizado: "PROFICIENTE" },
+  { key: "avancado", label: "Avançado (≥ 325)", color: COR_APREND.avancado, aprendizado: "AVANÇADO" },
 ];
 
 const FAIXAS_MAT = [
-  { key: "insuficiente", label: "Insuficiente (≤ 199)", color: "#FF3B30", aprendizado: "INSUFICIENTE" },
-  { key: "basico", label: "Básico (200–274)", color: "#FF9F0A", aprendizado: "BÁSICO" },
-  { key: "proficiente", label: "Proficiente (275–324)", color: "#3D7BFF", aprendizado: "PROFICIENTE" },
-  { key: "avancado", label: "Avançado (≥ 325)", color: "#30D158", aprendizado: "AVANÇADO" },
+  { key: "insuficiente", label: "Insuficiente (≤ 199)", color: COR_APREND.insuficiente, aprendizado: "INSUFICIENTE" },
+  { key: "basico", label: "Básico (200–274)", color: COR_APREND.basico, aprendizado: "BÁSICO" },
+  { key: "proficiente", label: "Proficiente (275–324)", color: COR_APREND.proficiente, aprendizado: "PROFICIENTE" },
+  { key: "avancado", label: "Avançado (≥ 325)", color: COR_APREND.avancado, aprendizado: "AVANÇADO" },
 ];
 
 /** Compat: default = LP (visão geral / português). Preferir faixasAtivas(). */
 const FAIXAS = FAIXAS_LP;
 
+/** Escala municipal LP 6º–9º (100% → 375 pts). */
+const SCALE_LP_DEFAULT = 375;
+
 const APRENDIZADO = [
-  { key: "INSUFICIENTE", label: "Insuficiente", color: "#FF3B30", short: "Insuf." },
-  { key: "BÁSICO", label: "Básico", color: "#FF9F0A", short: "Básico" },
-  { key: "PROFICIENTE", label: "Proficiente", color: "#3D7BFF", short: "Profic." },
-  { key: "AVANÇADO", label: "Avançado", color: "#30D158", short: "Avanç." },
+  { key: "INSUFICIENTE", label: "Insuficiente", color: COR_APREND.insuficiente, short: "Insuf." },
+  { key: "BÁSICO", label: "Básico", color: COR_APREND.basico, short: "Básico" },
+  { key: "PROFICIENTE", label: "Proficiente", color: COR_APREND.proficiente, short: "Profic." },
+  { key: "AVANÇADO", label: "Avançado", color: COR_APREND.avancado, short: "Avanç." },
 ];
 
 const NIVEIS_PROF = [
@@ -209,15 +220,59 @@ function mediaRow(row) {
   return row.mediaGeral;
 }
 
-/** Classifica pela fórmula Excel da coluna BA (PROFICIÊNCIA), LP ou MAT. */
+function escalaProficiencia(disciplina = "lp") {
+  const meta = DADOS?.meta || {};
+  if (disciplina === "mat") {
+    return Number(meta.escalaProficienciaMat || meta.escalaProficienciaLp || SCALE_LP_DEFAULT);
+  }
+  return Number(meta.escalaProficienciaLp || SCALE_LP_DEFAULT);
+}
+
+/** Classifica pela fórmula Excel da coluna BI (PROFICIÊNCIA), LP ou MAT. */
 function faixaFromProficiencia(ba, disciplina = disciplinaProficiencia()) {
   const score = Number(ba);
   const faixas = disciplina === "mat" ? FAIXAS_MAT : FAIXAS_LP;
   if (!Number.isFinite(score)) return faixas[0];
-  // Escala LP/MAT 8º–9º (tabela municipal, 100% → 375)
+  // Escala LP 6º–9º (tabela municipal, 100% → 375)
   if (score <= 199) return faixas[0];
   if (score <= 274) return faixas[1];
   if (score <= 324) return faixas[2];
+  return faixas[3];
+}
+
+/** Cortes % SAEB (2 casas) — base da legenda de desempenho por questão. */
+function saebPctCutoffs(disciplina = "lp") {
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const scale = escalaProficiencia(disciplina === "geral" ? "lp" : disciplina);
+  const toPct = (score) => (score / scale) * 100;
+  const maxPctInclusive = (scoreLimite) => round2(toPct(scoreLimite));
+
+  if (disciplina === "geral") {
+    const lp = saebPctCutoffs("lp");
+    const mat = saebPctCutoffs("mat");
+    return {
+      fimInsuf: round2((lp.fimInsuf + mat.fimInsuf) / 2),
+      fimBasico: round2((lp.fimBasico + mat.fimBasico) / 2),
+      fimProf: round2((lp.fimProf + mat.fimProf) / 2),
+    };
+  }
+  // LP/MAT 6º–9º: ≤199 | ≤274 | ≤324 | ≥325
+  return {
+    fimInsuf: maxPctInclusive(199),
+    fimBasico: maxPctInclusive(274),
+    fimProf: maxPctInclusive(324),
+  };
+}
+
+/** Classifica um percentual pelas faixas SAEB (LP, MAT ou média LP+MAT). */
+function faixaFromPct(pct, disciplina = "lp") {
+  const faixas = disciplina === "mat" ? FAIXAS_MAT : FAIXAS_LP;
+  const value = Number(pct);
+  if (!Number.isFinite(value)) return faixas[0];
+  const { fimInsuf, fimBasico, fimProf } = saebPctCutoffs(disciplina);
+  if (value <= fimInsuf) return faixas[0];
+  if (value <= fimBasico) return faixas[1];
+  if (value <= fimProf) return faixas[2];
   return faixas[3];
 }
 
@@ -1908,6 +1963,115 @@ function renderQuestoesAvaliadosTab() {
   tab?.setAttribute("aria-label", `Alunos avaliados: ${fmt(value)}`);
 }
 
+/** Cor da barra de questão pelas faixas SAEB (mesmo padrão do painel 4º/5º). */
+function corQuestaoPorFaixa(pct, disciplina = "lp") {
+  if (disciplina === "geral") return faixaFromPct(pct, "geral").color;
+  return faixaFromPct(pct, disciplina).color;
+}
+
+/** Formata % da legenda de questões (pt-BR, 2 casas). */
+function fmtPctLegenda(pct) {
+  return `${Number(pct).toFixed(2).replace(".", ",")}%`;
+}
+
+/**
+ * Converte cortes da escala SAEB em faixas % contínuas (sem buracos).
+ * LP 6º–9º (375): ≤199 | ≤274 | ≤324 | ≥325
+ */
+function buildQuestoesLegendRanges(disciplina) {
+  const cores = {
+    insuficiente: COR_APREND.insuficiente,
+    basico: COR_APREND.basico,
+    proficiente: COR_APREND.proficiente,
+    avancado: COR_APREND.avancado,
+  };
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const { fimInsuf, fimBasico, fimProf } = saebPctCutoffs(disciplina);
+  const iniBasico = round2(fimInsuf + 0.01);
+  const iniProf = round2(fimBasico + 0.01);
+  const iniAvanc = round2(fimProf + 0.01);
+
+  return [
+    { key: "insuficiente", label: "Insuficiente", range: `até ${fmtPctLegenda(fimInsuf)}`, color: cores.insuficiente },
+    {
+      key: "basico",
+      label: "Básico",
+      range: `${fmtPctLegenda(iniBasico)} – ${fmtPctLegenda(fimBasico)}`,
+      color: cores.basico,
+    },
+    {
+      key: "proficiente",
+      label: "Proficiente",
+      range: `${fmtPctLegenda(iniProf)} – ${fmtPctLegenda(fimProf)}`,
+      color: cores.proficiente,
+    },
+    { key: "avancado", label: "Avançado", range: `a partir de ${fmtPctLegenda(iniAvanc)}`, color: cores.avancado },
+  ];
+}
+
+const QUESTOES_LEGEND = {
+  lp: null,
+  mat: null,
+  geral: null,
+};
+
+function questoesLegendItems(disciplina) {
+  const key = disciplina === "mat" ? "mat" : disciplina === "geral" ? "geral" : "lp";
+  if (!QUESTOES_LEGEND[key]) {
+    QUESTOES_LEGEND[key] = buildQuestoesLegendRanges(key);
+  }
+  return QUESTOES_LEGEND[key];
+}
+
+function disciplinaFaixaKey() {
+  if (state.disciplina === "mat") return "mat";
+  if (state.disciplina === "geral") return "geral";
+  return "lp";
+}
+
+function fillFaixasLegend(legendEl, countsByKey) {
+  if (!legendEl) return;
+  const disciplina = disciplinaFaixaKey();
+  const items = questoesLegendItems(disciplina);
+  const ariaDisc =
+    disciplina === "mat" ? "Matemática" : disciplina === "geral" ? "média Português + Matemática" : "Português";
+  legendEl.setAttribute("aria-label", `Faixas de desempenho em ${ariaDisc}`);
+  legendEl.innerHTML = items
+    .map((item) => {
+      const count = countsByKey?.[item.key] ?? 0;
+      return `
+    <li class="questoes-legend-item" style="--faixa-color:${item.color}" title="${item.label}: ${item.range}">
+      <span class="questoes-legend-dot" aria-hidden="true"></span>
+      <span class="questoes-legend-label">${item.label}</span>
+      <span class="questoes-legend-range">${item.range}</span>
+      <b class="questoes-legend-count">${count}</b>
+    </li>`;
+    })
+    .join("");
+}
+
+function renderQuestoesLegend(data) {
+  const layout = document.getElementById("questoesLayout");
+  const panel = document.getElementById("questoesLegendPanel");
+  const legend = document.getElementById("questoesLegend");
+  if (!layout || !panel || !legend) return;
+
+  const disciplina = disciplinaFaixaKey();
+  const items = questoesLegendItems(disciplina);
+  layout.classList.toggle("has-legend", true);
+  panel.hidden = false;
+
+  const counts = Object.fromEntries(items.map((item) => [item.key, 0]));
+  (data || []).forEach((d) => {
+    if (d.v == null) return;
+    const group = d.group || (disciplina === "mat" ? "mat" : disciplina === "geral" ? "geral" : "lp");
+    const key = faixaFromPct(d.v, group === "mat" ? "mat" : disciplina === "geral" ? "geral" : "lp").key;
+    if (counts[key] != null) counts[key] += 1;
+  });
+
+  fillFaixasLegend(legend, counts);
+}
+
 function renderQuestoes() {
   destroyChart("questoes");
   const { muted, text } = chartDefaults();
@@ -1918,14 +2082,17 @@ function renderQuestoes() {
       : `Desempenho por questão — ${DISCIPLINAS[state.disciplina]}`;
 
   renderQuestoesAvaliadosTab();
+  renderQuestoesLegend(data);
 
-  const COR_QUESTAO_LP = "rgba(61, 123, 255, 0.85)";
-  const COR_QUESTAO_MAT = "rgba(0, 230, 118, 0.85)";
   const corQuestao = (d) => {
-    const group = d.group || (state.disciplina === "mat" ? "mat" : state.disciplina === "lp" ? "lp" : null);
-    if (group === "mat") return COR_QUESTAO_MAT;
-    if (group === "lp") return COR_QUESTAO_LP;
-    return state.disciplina === "mat" ? COR_QUESTAO_MAT : COR_QUESTAO_LP;
+    if (state.disciplina === "geral") {
+      return corQuestaoPorFaixa(d.v, "geral");
+    }
+    const group = d.group || (state.disciplina === "mat" ? "mat" : "lp");
+    if (group === "mat" || state.disciplina === "mat") {
+      return corQuestaoPorFaixa(d.v, "mat");
+    }
+    return corQuestaoPorFaixa(d.v, "lp");
   };
 
   const ctx = document.getElementById("chartQuestoes");
