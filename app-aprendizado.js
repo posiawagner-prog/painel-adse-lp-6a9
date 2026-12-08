@@ -539,7 +539,7 @@ const DESCRITORES_LP_PERC_8 = [
     h: "EF09LP08/H18/H24",
     n: null,
     descD: "Reconhecer diferentes formas de tratar uma informação na comparação de textos sobre o mesmo tema",
-    descH: "Planejar textos de divulgação científica / Planejar / organizar textos de divulgação / Organizar textos de divulgação científica",
+    descH: "Planejar / organizar textos de divulgação científica",
   },
   {
     d: "D10",
@@ -1546,7 +1546,7 @@ const DESCRITORES_LP_DIAG_89 = [
     h: "EF09LP08/H18/H24",
     n: null,
     descD: "Reconhecer diferentes formas de tratar uma informação na comparação de textos sobre o mesmo tema",
-    descH: "Planejar textos de divulgação científica / Planejar / organizar textos de divulgação / Organizar textos de divulgação científica",
+    descH: "Planejar / organizar textos de divulgação científica",
   },
   {
     d: "D10",
@@ -1727,6 +1727,25 @@ function attachDescritorFields(row, index, group) {
     descritor: formatDescritorTooltip(entry),
     descricao: formatDescricaoTooltip(entry),
   };
+}
+
+/**
+ * Só quando o texto é longo o bastante para cortar na caixa escura:
+ * quebra em 2 linhas. Textos curtos permanecem iguais.
+ */
+function wrapTooltipIfNeeded(text, maxChars = 78) {
+  const raw = String(text || "").trim();
+  if (!raw || raw.length <= maxChars) return raw;
+  const words = raw.split(/\s+/);
+  let line1 = "";
+  let i = 0;
+  for (; i < words.length; i += 1) {
+    const next = line1 ? `${line1} ${words[i]}` : words[i];
+    if (next.length > maxChars && line1) break;
+    line1 = next;
+  }
+  const line2 = words.slice(i).join(" ");
+  return line2 ? [line1, line2] : line1;
 }
 
 const state = {
@@ -3807,7 +3826,8 @@ function renderQuestoes() {
             },
             label: (ctx) => {
               const descricao = ctx.dataset?.descricoes?.[ctx.dataIndex];
-              return descricao || fmtPct(ctx.raw);
+              if (!descricao) return fmtPct(ctx.raw);
+              return wrapTooltipIfNeeded(descricao);
             },
           },
         },
