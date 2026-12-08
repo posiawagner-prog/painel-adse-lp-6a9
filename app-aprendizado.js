@@ -1729,93 +1729,24 @@ function attachDescritorFields(row, index, group) {
   };
 }
 
-/** Quebra texto longo do tooltip em linhas (sem cortar no final). */
-function wrapTooltipLines(text, maxChars = 68) {
+/**
+ * Mantém o tooltip nativo. Se a descrição for longa (estava cortando),
+ * devolve em até 2 linhas; senão, permanece em uma linha.
+ */
+function wrapTooltipTwoLines(text, maxChars = 72) {
   const raw = String(text || "").trim();
-  if (!raw) return [];
+  if (!raw) return raw;
+  if (raw.length <= maxChars) return raw;
   const words = raw.split(/\s+/);
-  const lines = [];
-  let current = "";
-  for (const word of words) {
-    const next = current ? `${current} ${word}` : word;
-    if (next.length > maxChars && current) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = next;
-    }
+  let line1 = "";
+  let i = 0;
+  for (; i < words.length; i += 1) {
+    const next = line1 ? `${line1} ${words[i]}` : words[i];
+    if (next.length > maxChars && line1) break;
+    line1 = next;
   }
-  if (current) lines.push(current);
-  return lines;
-}
-
-function getQuestoesTooltipEl() {
-  let el = document.getElementById("chartQuestoesTooltip");
-  if (el) return el;
-  el = document.createElement("div");
-  el.id = "chartQuestoesTooltip";
-  el.className = "chart-questoes-tooltip";
-  el.setAttribute("role", "tooltip");
-  el.hidden = true;
-  const wrap = document.getElementById("chartQuestoes")?.closest(".chart-wrap");
-  (wrap || document.body).appendChild(el);
-  return el;
-}
-
-/** Tooltip HTML do gráfico de questões: texto completo com quebra de linha. */
-function questoesExternalTooltip(context) {
-  const { chart, tooltip } = context;
-  const el = getQuestoesTooltipEl();
-  if (tooltip.opacity === 0) {
-    el.hidden = true;
-    return;
-  }
-
-  const dataPoint = tooltip.dataPoints?.[0];
-  const dataset = dataPoint?.dataset;
-  const idx = dataPoint?.dataIndex ?? -1;
-  const descritor = dataset?.descritores?.[idx] || dataPoint?.label || "";
-  const descricao = dataset?.descricoes?.[idx] || "";
-  const pct = dataPoint ? fmtPct(dataPoint.raw) : "";
-
-  const titleHtml = descritor
-    ? `<div class="chart-questoes-tooltip-title">${escapeHtml(descritor)}</div>`
-    : "";
-  const bodyLines = descricao ? wrapTooltipLines(descricao, 64) : [];
-  const bodyHtml = bodyLines.length
-    ? `<div class="chart-questoes-tooltip-body">${bodyLines
-        .map((line) => `<div>${escapeHtml(line)}</div>`)
-        .join("")}</div>`
-    : pct
-      ? `<div class="chart-questoes-tooltip-body"><div>${escapeHtml(pct)}</div></div>`
-      : "";
-
-  el.innerHTML = `${titleHtml}${bodyHtml}`;
-  el.hidden = false;
-
-  const { offsetLeft: positionX, offsetTop: positionY } = chart.canvas;
-  const canvasW = chart.canvas.clientWidth || 0;
-  const tipW = el.offsetWidth || 280;
-  const tipH = el.offsetHeight || 48;
-  let left = positionX + tooltip.caretX + 12;
-  let top = positionY + tooltip.caretY - tipH / 2;
-
-  if (left + tipW > positionX + canvasW - 8) {
-    left = positionX + tooltip.caretX - tipW - 12;
-  }
-  if (left < positionX + 4) left = positionX + 4;
-  if (top < positionY + 4) top = positionY + 4;
-
-  el.style.left = `${Math.round(left)}px`;
-  el.style.top = `${Math.round(top)}px`;
-}
-
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+  const line2 = words.slice(i).join(" ");
+  return line2 ? [line1, line2] : line1;
 }
 
 const state = {
@@ -2721,10 +2652,6 @@ function chartDefaults() {
 }
 
 function destroyChart(key) {
-  if (key === "questoes") {
-    const tip = document.getElementById("chartQuestoesTooltip");
-    if (tip) tip.hidden = true;
-  }
   if (charts[key]) {
     charts[key].destroy();
     charts[key] = null;
@@ -3891,8 +3818,19 @@ function renderQuestoes() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          enabled: false,
-          external: questoesExternalTooltip,
+          callbacks: {
+            title: (items) => {
+              const item = items?.[0];
+              if (!item) return "";
+              const descritor = item.dataset?.descritores?.[item.dataIndex];
+              return descritor || item.label || "";
+            },
+            label: (ctx) => {
+              const descricao = ctx.dataset?.descricoes?.[ctx.dataIndex];
+              if (!descricao) return fmtPct(ctx.raw);
+              return wrapTooltipTwoLines(descricao);
+            },
+          },
         },
       },
     },
